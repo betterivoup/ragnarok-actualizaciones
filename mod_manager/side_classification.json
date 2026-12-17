@@ -99,7 +99,6 @@
   "mixers-1.21.1-1.0.0.jar": "both",
   "distillers-1.21.1-1.0.0.jar": "both",
   "reactors-1.21.1-1.0.0.jar": "both",
-  "fermenters-1.21.1-1.0.0.jar": "both",
   "retrofitting-1.21.1-1.0.0.jar": "both",
   "patchouli-1.21.1-2.1.0.jar": "client",
   "book-writing-1.21.1-1.0.0.jar": "client",
@@ -115,5 +114,6 @@
   "jei-foods-1.21.1-1.0.0.jar": "both",
   "jei-recipes-1.21.1-1.0.0.jar": "both",
   "jei-items-1.21.1-1.0.0.jar": "both",
-  "jei-essentials-1.21.1-1.0.0.jar": "both"
+  "jei-essentials-1.21.1-1.0.0.jar": "both",
+  "Aquaculture-1.21.1-2.7.22.jar": "both"
 }
