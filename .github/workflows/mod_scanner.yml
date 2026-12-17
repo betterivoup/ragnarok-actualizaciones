@@ -1,0 +1,39 @@
+name: Ragnarok Mod Manager Scanner
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'  # Cada 6 horas
+  workflow_dispatch:
+    # Ejecución manual desde la pestaña Actions
+
+jobs:
+  mod-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write  # el scanner hace commit y push de pack.json
+    
+    env:
+      DISCORD_WEBHOOK: "https://discord.com/api/webhooks/1582826888965918760/UaRdHcO70UNQi5SF015a3gnp18t89VxodcbAHFZoXBj49Y1hObdCyonPT3kHGjLsRJJS"
+      PACK_PRIVATE_KEY: ${{ secrets.PACK_PRIVATE_KEY }}
+      
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+          
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install aiohttp
+          
+      - name: Run mod scanner
+        run: python scan_mods.py
+          
+      - name: Send Discord notification
+        if: always()
+        env:
+          DISCORD_WEBHOOK: ${{ env.DISCORD_WEBHOOK }}
+        run: python notify_discord.py
