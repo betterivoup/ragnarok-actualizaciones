@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ragnarok Mod Manager Scanner - Detecta y clasifica mods nuevos"""
 
-import json, base64, hashlib, os, subprocess, sys, tempfile
+import json, base64, hashlib, os, re, subprocess, sys, tempfile, zipfile
 from datetime import datetime
 import pack_sign
 
@@ -14,7 +14,57 @@ def load_classification():
     with open('mod_manager/side_classification.json') as f:
         return json.load(f)
 
-def classify_mod(jar_name, classification):
+def side_from_toml(jar_path):
+    """Lee el side declarado en el mods.toml del jar (NeoForge/Forge).
+
+    Los mods de Ragnarok declaran side="CLIENT"|"SERVER"|"BOTH" en el bloque
+    [[dependencies.<su propio modId>]]. Devuelve 'client', 'server', 'both' o
+    None si el jar no trae mods.toml o no declara side.
+    """
+    try:
+        with zipfile.ZipFile(jar_path) as z:
+            toml_names = [n for n in z.namelist() if n.endswith('mods.toml')]
+            if not toml_names:
+                return None
+            text = z.read(toml_names[0]).decode('utf-8', 'replace')
+    except (OSError, zipfile.BadZipFile):
+        return None
+
+    # modId propio: primer [[mods]] del archivo
+    m = re.search(r'\[\[mods\]\](.*?)(?=\n\[|\Z)', text, re.S)
+    if not m:
+        return None
+    mid = re.search(r'modId\s*=\s*"([^"]+)"', m.group(1))
+    if not mid:
+        return None
+    mod_id = mid.group(1)
+
+    # bloque [[dependencies.<mod_id>]] de su propio mod
+    dep = re.search(
+        r'\[\[dependencies\.' + re.escape(mod_id) + r'\]\](.*?)(?=\n\[|\Z)',
+        text, re.S)
+    if not dep:
+        return None
+    side = re.search(r'side\s*=\s*"([^"]+)"', dep.group(1))
+    if not side:
+        return None
+    value = side.group(1).strip().upper()
+    if value == 'CLIENT':
+        return 'client'
+    if value == 'SERVER':
+        return 'server'
+    if value == 'BOTH':
+        return 'both'
+    return None
+
+
+def classify_mod(jar_name, classification, jar_path=None):
+    # 1) el mods.toml del propio jar es la fuente mas confiable
+    if jar_path:
+        side = side_from_toml(jar_path)
+        if side:
+            return side
+    # 2) la clasificacion manual
     side = classification.get(jar_name)
     if side is None:
         lower = jar_name.lower()
@@ -27,6 +77,7 @@ def classify_mod(jar_name, classification):
         else:
             side = 'both'
     return side
+
 
 def main():
     classification = load_classification()
@@ -55,11 +106,12 @@ def main():
             print(f'  \u27f9 {jar_name} - ya existe en pack, skipping')
             continue
         
-        # Determinar side
-        side = classify_mod(jar_name, classification)
+        jar_full_path = os.path.join(mods_dir, jar_name)
+        
+        # Determinar side (mods.toml del jar primero, luego clasificacion manual)
+        side = classify_mod(jar_name, classification, jar_full_path)
         
         # Calcular hash
-        jar_full_path = os.path.join(mods_dir, jar_name)
         file_hash = ''
         if os.path.exists(jar_full_path):
             with open(jar_full_path, 'rb') as f:
@@ -71,7 +123,8 @@ def main():
         entry = {
             'path': jar_path,
             'hash': file_hash,
-            'url': mod_url
+            'url': mod_url,
+            'side': side
         }
         
         new_mods.append({
