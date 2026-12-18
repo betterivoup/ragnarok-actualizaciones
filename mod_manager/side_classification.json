@@ -115,5 +115,6 @@
   "jei-recipes-1.21.1-1.0.0.jar": "both",
   "jei-items-1.21.1-1.0.0.jar": "both",
   "jei-essentials-1.21.1-1.0.0.jar": "both",
-  "Aquaculture-1.21.1-2.7.22.jar": "both"
+  "Aquaculture-1.21.1-2.7.22.jar": "both",
+  "Ragnarok-RPC-1.21.1-1.0.0.jar": "client"
 }
